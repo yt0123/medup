@@ -135,3 +135,13 @@ def test_cli_rejects_bad_usage(tmp_path, make_img):
     assert run(lib, "--delete", "--move", tmp_path / "d").exit_code == 2
     assert run(lib, "-t", "65").exit_code == 2
     assert run(tmp_path / "missing").exit_code == 2
+
+
+def test_heic_is_read_and_matches_its_jpeg_copy(tmp_path, make_img):
+    src = make_img(tmp_path / "photo.png", size=(400, 300), seed=3)
+    Image.open(src).save(tmp_path / "photo.heic")
+    Image.open(src).convert("RGB").save(tmp_path / "photo.jpg", quality=80)
+
+    heic, jpg = analyze(tmp_path / "photo.heic"), analyze(tmp_path / "photo.jpg")
+    assert (heic.width, heic.height) == (400, 300)
+    assert hamming(heic.dhash, jpg.dhash) <= 5

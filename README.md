@@ -13,9 +13,9 @@ It only reports by default. Nothing changes on disk unless you pass `--delete` o
 ```sh
 python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'      # or: pipx install .
-# optional HEIC/HEIF support:
-.venv/bin/pip install pillow-heif
 ```
+
+HEIC/HEIF (iPhone photos) is supported out of the box via `pillow-heif`.
 
 ## Usage
 
