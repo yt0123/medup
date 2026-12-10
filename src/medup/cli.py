@@ -264,9 +264,7 @@ def video_command(ctx: click.Context, threshold: int, samples: int | None, **opt
     if threshold > 0:
         if missing := video.missing_tools():
             raise click.ClickException(
-                f"--threshold needs ffmpeg, but {' and '.join(missing)} "
-                "could not be found on PATH. Install ffmpeg (e.g. `brew install ffmpeg` "
-                "or `apt install ffmpeg`), or run without --threshold for exact matching."
+                f"--threshold requires ffmpeg ({', '.join(missing)} not found)."
             )
         kind = replace(
             VIDEO,
