@@ -14,7 +14,7 @@ IMAGE_EXTENSIONS = frozenset(
 def iter_images(
     roots: Iterable[Path],
     *,
-    recursive: bool = True,
+    recursive: bool = False,
     extensions: frozenset[str] = IMAGE_EXTENSIONS,
 ) -> Iterator[Path]:
     """Yield each image file under ``roots`` once, as a resolved path.

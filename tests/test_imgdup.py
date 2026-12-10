@@ -62,9 +62,9 @@ def test_scanner_filters_extensions_and_dedupes_paths(tmp_path, make_img):
     make_img(tmp_path / "a.png")
     make_img(tmp_path / "sub" / "b.JPG", fmt="JPEG")
     (tmp_path / "notes.txt").write_text("hi")
-    found = sorted(p.name for p in iter_images([tmp_path, tmp_path / "a.png"]))
+    found = sorted(p.name for p in iter_images([tmp_path, tmp_path / "a.png"], recursive=True))
     assert found == ["a.png", "b.JPG"]
-    assert [p.name for p in iter_images([tmp_path], recursive=False)] == ["a.png"]
+    assert [p.name for p in iter_images([tmp_path])] == ["a.png"]
 
 
 # --- CLI ---------------------------------------------------------------------
@@ -89,6 +89,16 @@ def test_cli_reports_without_touching_files(tmp_path, make_img):
     assert report["scanned"] == 3
     assert len(report["groups"]) == 1
     assert len(list(lib.iterdir())) == 3
+
+
+def test_cli_scans_subdirectories_only_with_recursive(tmp_path, make_img):
+    lib = _library(tmp_path, make_img)
+    (lib / "sub").mkdir()
+    shutil.copy(lib / "unique.png", lib / "sub" / "unique.png")
+    flat = json.loads(run(lib, "--json").stdout)
+    deep = json.loads(run(lib, "--json", "-r").stdout)
+    assert (flat["scanned"], len(flat["groups"])) == (3, 1)
+    assert (deep["scanned"], len(deep["groups"])) == (4, 2)
 
 
 def test_cli_delete(tmp_path, make_img):
