@@ -7,13 +7,9 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageOps
+from pillow_heif import register_heif_opener
 
-try:  # Optional HEIC support.
-    from pillow_heif import register_heif_opener  # type: ignore[import-not-found]
-
-    register_heif_opener()
-except ImportError:
-    pass
+register_heif_opener()  # Lets Pillow open HEIC/HEIF (e.g. iPhone photos).
 
 HASH_SIZE = 8  # dHash of 8x8 = 64 bits.
 
