@@ -18,11 +18,11 @@ from .hashing import ImageInfo, analyze
 from .scanner import iter_images
 
 
-def _safe_analyze(path: Path) -> ImageInfo | Exception:
+def _safe_analyze(path: Path) -> tuple[Path, ImageInfo | Exception]:
     try:
-        return analyze(path)
+        return path, analyze(path)
     except Exception as exc:  # corrupt or unsupported files must not stop the scan
-        return exc
+        return path, exc
 
 
 def collect(
@@ -48,7 +48,9 @@ def collect(
         show_pos=True,
         show_eta=True,
     ) as results:
-        for path, result in zip(files, results):
+        # Iterate the bar itself to the end: it counts an item only when asked
+        # for the next one, so stopping early (e.g. via zip) leaves it at N-1.
+        for path, result in results:
             if isinstance(result, Exception):
                 failures.append((path, result))
             else:

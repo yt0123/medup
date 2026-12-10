@@ -169,3 +169,19 @@ def test_cli_progress_goes_to_stderr_and_can_be_disabled(tmp_path, make_img):
     quiet = run(lib, "--json", "--no-progress")
     assert "Hashing" not in quiet.stderr
     assert "skipping" in quiet.stderr  # warnings are still reported
+
+
+def test_progress_bar_reaches_total(tmp_path, make_img, monkeypatch):
+    import io
+
+    from imgdup.cli import collect
+
+    class FakeTTY(io.StringIO):
+        def isatty(self):
+            return True
+
+    lib = _library(tmp_path, make_img)
+    fake = FakeTTY()
+    monkeypatch.setattr("sys.stderr", fake)
+    assert len(collect([lib], recursive=False, jobs=2)) == 3
+    assert "3/3" in fake.getvalue()
