@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
@@ -17,18 +18,45 @@ from .hashing import ImageInfo, analyze
 from .scanner import iter_images
 
 
-def _safe_analyze(path: Path) -> ImageInfo | None:
+def _safe_analyze(path: Path) -> ImageInfo | Exception:
     try:
         return analyze(path)
     except Exception as exc:  # corrupt or unsupported files must not stop the scan
-        click.echo(f"warning: skipping {path}: {exc}", err=True)
-        return None
+        return exc
 
 
-def collect(paths: Sequence[Path], *, recursive: bool, jobs: int) -> list[ImageInfo]:
+def collect(
+    paths: Sequence[Path], *, recursive: bool, jobs: int, progress: bool = True
+) -> list[ImageInfo]:
+    """Find and analyse images, showing progress on stderr.
+
+    Warnings are printed after the progress bar so they don't break it up.
+    Click hides the bar by itself when stderr is not a terminal.
+    """
+    if progress:
+        click.echo("Finding images...", err=True)
     files = list(iter_images(paths, recursive=recursive))
-    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool:
-        return [info for info in pool.map(_safe_analyze, files) if info is not None]
+
+    images: list[ImageInfo] = []
+    failures: list[tuple[Path, Exception]] = []
+    with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool, click.progressbar(
+        pool.map(_safe_analyze, files),
+        length=len(files),
+        label=f"Hashing {len(files)} images",
+        hidden=not progress,
+        file=sys.stderr,
+        show_pos=True,
+        show_eta=True,
+    ) as results:
+        for path, result in zip(files, results):
+            if isinstance(result, Exception):
+                failures.append((path, result))
+            else:
+                images.append(result)
+
+    for path, exc in failures:
+        click.echo(f"warning: skipping {path}: {exc}", err=True)
+    return images
 
 
 def human_size(n: float) -> str:
@@ -112,6 +140,8 @@ def apply_action(groups: Sequence[DuplicateGroup], move_dir: Path | None) -> int
 @click.option("--json", "as_json", is_flag=True, help="Print the report as JSON.")
 @click.option("-j", "--jobs", type=click.IntRange(min=1), default=os.cpu_count() or 4,
               show_default=True, help="Number of files to analyse in parallel.")
+@click.option("--progress/--no-progress", default=True, show_default=True,
+              help="Show progress on stderr (hidden automatically when not a terminal).")
 @click.version_option(__version__, prog_name="imgdup")
 @click.pass_context
 def main(
@@ -125,13 +155,14 @@ def main(
     yes: bool,
     as_json: bool,
     jobs: int,
+    progress: bool,
 ) -> None:
     if delete and move_dir:
         raise click.UsageError("--delete and --move cannot be used together.")
     if move_dir:
         move_dir = move_dir.resolve()
 
-    images = collect(paths, recursive=recursive, jobs=jobs)
+    images = collect(paths, recursive=recursive, jobs=jobs, progress=progress)
     if move_dir:
         # Never treat files already in the destination as candidates.
         images = [i for i in images if not i.path.is_relative_to(move_dir)]
