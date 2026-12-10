@@ -1,29 +1,32 @@
-"""Group duplicate images and choose which copy to keep."""
+"""Group duplicate files and choose which copy to keep."""
 
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
+from typing import Generic, TypeVar
 
-from .hashing import ImageInfo, hamming
+from .media import MediaFile
+
+M = TypeVar("M", bound=MediaFile)
 
 
 @dataclass(frozen=True)
-class DuplicateGroup:
-    keep: ImageInfo
-    duplicates: tuple[ImageInfo, ...]
+class DuplicateGroup(Generic[M]):
+    keep: M
+    duplicates: tuple[M, ...]
 
     @property
     def reclaimable_bytes(self) -> int:
         return sum(d.size for d in self.duplicates)
 
 
-KeepStrategy = Callable[[ImageInfo], tuple]
+KeepStrategy = Callable[[MediaFile], tuple]
 
 KEEP_STRATEGIES: dict[str, KeepStrategy] = {
     # Lower sort key wins. Ties fall back to the path so results are stable.
-    "best": lambda i: (-i.pixels, -i.size, i.mtime, len(str(i.path)), str(i.path)),
+    "best": lambda i: (-i.quality, -i.size, i.mtime, len(str(i.path)), str(i.path)),
     "oldest": lambda i: (i.mtime, str(i.path)),
     "newest": lambda i: (-i.mtime, str(i.path)),
     "shortest-path": lambda i: (len(str(i.path)), str(i.path)),
@@ -46,75 +49,32 @@ class _UnionFind:
             self.parent[rb] = ra
 
 
-class _BKTree:
-    """Metric tree for fast "all hashes within distance d" queries."""
-
-    def __init__(self) -> None:
-        self.root: tuple[int, int, dict] | None = None  # (hash, index, children)
-
-    def add(self, value: int, index: int) -> None:
-        if self.root is None:
-            self.root = (value, index, {})
-            return
-        node = self.root
-        while True:
-            dist = hamming(value, node[0])
-            child = node[2].get(dist)
-            if child is None:
-                node[2][dist] = (value, index, {})
-                return
-            node = child
-
-    def query(self, value: int, max_dist: int) -> list[int]:
-        if self.root is None:
-            return []
-        found: list[int] = []
-        stack = [self.root]
-        while stack:
-            node_value, node_index, children = stack.pop()
-            dist = hamming(value, node_value)
-            if dist <= max_dist:
-                found.append(node_index)
-            for d, child in children.items():
-                if dist - max_dist <= d <= dist + max_dist:
-                    stack.append(child)
-        return found
-
-
-def find_duplicates(
-    images: Sequence[ImageInfo],
+def group_duplicates(
+    files: Sequence[M],
     *,
-    threshold: int = 0,
+    links: Iterable[tuple[int, int]] = (),
     keep: str = "best",
-) -> list[DuplicateGroup]:
-    """Group images that are duplicates of each other.
+) -> list[DuplicateGroup[M]]:
+    """Group byte-identical files, plus any extra ``links`` between them.
 
-    ``threshold`` is the maximum Hamming distance between perceptual hashes.
-    0 matches only byte-identical files. Grouping is transitive: if A~B and
-    B~C, all three land in one group.
+    ``links`` are pairs of indexes into ``files`` that should count as
+    duplicates (e.g. visually similar images). Grouping is transitive: if
+    A~B and B~C, all three land in one group.
     """
-    if threshold < 0:
-        raise ValueError("threshold must be >= 0")
     sort_key = KEEP_STRATEGIES[keep]
-    uf = _UnionFind(len(images))
+    uf = _UnionFind(len(files))
 
-    # Byte-identical files are always duplicates.
     by_sha: dict[str, int] = {}
-    for i, info in enumerate(images):
-        first = by_sha.setdefault(info.sha256, i)
+    for i, f in enumerate(files):
+        first = by_sha.setdefault(f.sha256, i)
         if first != i:
             uf.union(first, i)
+    for a, b in links:
+        uf.union(a, b)
 
-    if threshold > 0:
-        tree = _BKTree()
-        for i, info in enumerate(images):
-            for j in tree.query(info.dhash, threshold):
-                uf.union(j, i)
-            tree.add(info.dhash, i)
-
-    clusters: dict[int, list[ImageInfo]] = defaultdict(list)
-    for i, info in enumerate(images):
-        clusters[uf.find(i)].append(info)
+    clusters: dict[int, list[M]] = defaultdict(list)
+    for i, f in enumerate(files):
+        clusters[uf.find(i)].append(f)
 
     groups = []
     for members in clusters.values():

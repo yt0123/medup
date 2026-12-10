@@ -22,3 +22,15 @@ def make_image(path: Path, size=(200, 150), seed: int = 0, fmt: str | None = Non
 @pytest.fixture
 def make_img():
     return make_image
+
+
+@pytest.fixture
+def cli():
+    """Run the medup CLI: cli("image", path, "--json") -> click Result."""
+    from click.testing import CliRunner
+
+    from medup.cli import main
+
+    return lambda *args, input=None: CliRunner().invoke(
+        main, [str(a) for a in args], input=input
+    )

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "medup"
 version = "0.1.0"
-description = "Find and remove duplicate images (exact and visually similar)."
+description = "Find and remove duplicate media files (photos and videos)."
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = ["Pillow>=10", "click>=8.2", "pillow-heif>=0.16"]

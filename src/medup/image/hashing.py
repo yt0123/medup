@@ -1,13 +1,14 @@
-"""Content and perceptual hashes for image files."""
+"""Perceptual hashing for images."""
 
 from __future__ import annotations
 
-import hashlib
 from dataclasses import dataclass
 from pathlib import Path
 
 from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
+
+from ..media import MediaFile, human_size, sha256_file
 
 register_heif_opener()  # Lets Pillow open HEIC/HEIF (e.g. iPhone photos).
 
@@ -15,26 +16,21 @@ HASH_SIZE = 8  # dHash of 8x8 = 64 bits.
 
 
 @dataclass(frozen=True)
-class ImageInfo:
-    path: Path
-    size: int  # bytes
+class ImageInfo(MediaFile):
     width: int
     height: int
-    sha256: str
     dhash: int
-    mtime: float
 
     @property
-    def pixels(self) -> int:
+    def quality(self) -> int:
         return self.width * self.height
 
+    def details(self) -> str:
+        return f"{self.width}x{self.height}, {human_size(self.size)}"
 
-def sha256_file(path: Path, chunk_size: int = 1 << 20) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as f:
-        while chunk := f.read(chunk_size):
-            digest.update(chunk)
-    return digest.hexdigest()
+    def to_dict(self) -> dict:
+        return {**super().to_dict(), "width": self.width, "height": self.height,
+                "dhash": f"{self.dhash:016x}"}
 
 
 def dhash(image: Image.Image, hash_size: int = HASH_SIZE) -> int:
@@ -67,9 +63,9 @@ def analyze(path: Path) -> ImageInfo:
     return ImageInfo(
         path=path,
         size=stat.st_size,
+        mtime=stat.st_mtime,
+        sha256=sha256_file(path),
         width=width,
         height=height,
-        sha256=sha256_file(path),
         dhash=perceptual,
-        mtime=stat.st_mtime,
     )
