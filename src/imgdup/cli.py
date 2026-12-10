@@ -130,8 +130,8 @@ def apply_action(groups: Sequence[DuplicateGroup], move_dir: Path | None) -> int
     "-k", "--keep", type=click.Choice(sorted(KEEP_STRATEGIES)), default="best", show_default=True,
     help="Which copy to keep. best = highest resolution, then largest file.",
 )
-@click.option("--recursive/--no-recursive", default=True, show_default=True,
-              help="Descend into subdirectories.")
+@click.option("-r", "--recursive", is_flag=True,
+              help="Also scan subdirectories (default: only the given directories).")
 @click.option("--delete", is_flag=True, help="Delete the duplicate copies.")
 @click.option("--move", "move_dir", metavar="DIR",
               type=click.Path(file_okay=False, path_type=Path),
