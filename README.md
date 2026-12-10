@@ -69,7 +69,16 @@ Options shared by both subcommands:
 | `-t, --threshold N` | Max mean frame distance (0–64), same scale as images. `0` = exact only (default). Above `0`, frames are sampled with ffmpeg; about `5` works well. |
 | `-s, --samples N` | Frames to sample per video with `-t` (default `10`). More is more accurate but slower. |
 
-### How video sampling works
+## How matching works
+
+### Grouping near duplicates (images and videos)
+
+With `-t`, files are grouped in chains: if A is close to B and B is close to C,
+all three end up in one group, even when A and C are further apart than the
+threshold. A high threshold can therefore link a long chain of slightly different
+files into one big group, so check large groups before using `--delete`.
+
+### Video sampling
 
 Each video gets `N` frames at evenly spaced points (5%, 15%, … 95% of its length
 for 10 samples), and each frame gets a 64-bit dHash, as images do. The distance
@@ -79,8 +88,6 @@ positions. Only videos of about the same length are compared (within 1 second or
 
 Sampling reads only parts of each file, but has to run on every video, so it is
 slower than exact matching: roughly 1 to 2 seconds per video on a local disk.
-
-Grouping is transitive: if A is close to B and B is close to C, all three end up in one group.
 
 ## Supported files
 
