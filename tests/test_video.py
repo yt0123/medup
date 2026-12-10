@@ -40,7 +40,17 @@ def test_cli_finds_identical_videos_only(tmp_path, cli):
     }
     assert names == {"trip.mp4", "trip copy.mp4"}
     # Only same-size files are hashed: 3 of the 4 videos.
+    assert "Skipping 1 of 4 videos" in result.stderr
     assert "Hashing 3 videos" in result.stderr
+
+
+def test_cli_hashes_nothing_when_all_sizes_differ(tmp_path, cli):
+    write(tmp_path / "a.mp4", b"1")
+    write(tmp_path / "b.mp4", b"22")
+    result = cli("video", tmp_path)
+    assert result.exit_code == 0
+    assert "Skipping 2 of 2 videos" in result.stderr
+    assert "Hashing" not in result.stderr
 
 
 def test_cli_video_delete(tmp_path, cli):

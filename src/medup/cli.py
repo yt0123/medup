@@ -30,6 +30,8 @@ class MediaKind:
     find_duplicates: Callable[..., list[DuplicateGroup]]  # (files, *, keep) -> groups
     # Narrows the files worth analysing; the default analyses all of them.
     candidates: Callable[[list[Path]], list[Path]] = list
+    # Why files left out by ``candidates`` need no analysis, for the progress output.
+    skip_reason: str = ""
 
 
 def _safe_analyze(
@@ -54,6 +56,8 @@ def analyze_all(
     Warnings are printed after the progress bar so they don't break it up.
     Click hides the bar by itself when stderr is not a terminal.
     """
+    if not files:
+        return []
     results_ok: list[MediaFile] = []
     failures: list[tuple[Path, Exception]] = []
     with ThreadPoolExecutor(max_workers=max(1, jobs)) as pool, click.progressbar(
@@ -146,7 +150,11 @@ def run(
         # Never treat files already in the destination as candidates.
         files = [f for f in files if not f.is_relative_to(move_dir)]
 
-    analysed = analyze_all(kind.candidates(files), kind.analyze,
+    to_analyse = kind.candidates(files)
+    if progress and len(to_analyse) < len(files):
+        click.echo(f"Skipping {len(files) - len(to_analyse)} of {len(files)} {kind.noun}: "
+                   f"{kind.skip_reason}.", err=True)
+    analysed = analyze_all(to_analyse, kind.analyze,
                            noun=kind.noun, jobs=jobs, progress=progress)
     groups = kind.find_duplicates(analysed, keep=keep, **find_options)
 
@@ -206,6 +214,7 @@ VIDEO = MediaKind(
     analyze=video.analyze,
     find_duplicates=video.find_duplicates,
     candidates=video.candidates,
+    skip_reason="no other video has the same size, so they cannot have an identical copy",
 )
 
 
