@@ -12,7 +12,7 @@ class MediaFile:
     path: Path
     size: int  # bytes
     mtime: float
-    sha256: str
+    sha256: str | None  # None when the content was not hashed
 
     @property
     def quality(self) -> int:

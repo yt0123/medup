@@ -7,7 +7,7 @@ import os
 import sys
 from collections.abc import Callable, Sequence
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from functools import partial
 from pathlib import Path
 
@@ -229,12 +229,42 @@ def image_command(ctx: click.Context, **options) -> None:
     run(ctx, IMAGE, **options)
 
 
-@main.command("video", short_help="Find byte-identical duplicate videos.")
+@main.command("video", short_help="Find duplicate videos, exact or similar (ffmpeg).")
 @common_options
+@click.option(
+    "-t", "--threshold", type=click.IntRange(0, 64), default=0, show_default=True,
+    help="Max mean frame distance to treat videos as duplicates. 0 = byte-identical "
+         "only; above 0 samples frames with ffmpeg to catch re-encoded/resized copies.",
+)
+@click.option(
+    "-s", "--samples", type=click.IntRange(1, 1000), default=None, metavar="N",
+    help=f"Frames to sample per video with -t (default: {video.DEFAULT_SAMPLES}). "
+         "More is more accurate but slower.",
+)
 @click.pass_context
-def video_command(ctx: click.Context, **options) -> None:
-    """Find byte-identical duplicate videos in PATHS."""
-    run(ctx, VIDEO, **options)
+def video_command(ctx: click.Context, threshold: int, samples: int | None, **options) -> None:
+    """Find duplicate videos in PATHS.
+
+    By default only byte-identical files. With -t, frames are sampled with
+    ffmpeg to also find re-encoded or resized copies; this needs ffmpeg and
+    ffprobe on PATH.
+    """
+    if samples is not None and threshold == 0:
+        raise click.UsageError("--samples only applies with --threshold above 0.")
+    kind = VIDEO
+    if threshold > 0:
+        if missing := video.missing_tools():
+            raise click.ClickException(
+                f"--threshold needs ffmpeg, but {' and '.join(missing)} "
+                "could not be found on PATH. Install ffmpeg (e.g. `brew install ffmpeg` "
+                "or `apt install ffmpeg`), or run without --threshold for exact matching."
+            )
+        kind = replace(
+            VIDEO,
+            analyze=partial(video.analyze_sampled, samples=samples or video.DEFAULT_SAMPLES),
+            candidates=list,  # any video may be a near duplicate, whatever its size
+        )
+    run(ctx, kind, threshold=threshold, **options)
 
 
 if __name__ == "__main__":

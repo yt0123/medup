@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Iterator, Sequence
 
-from .hashing import hamming
+from ..perceptual import hamming
 
 
 class BKTree:

@@ -3,7 +3,7 @@ from pathlib import Path
 from PIL import Image
 
 from medup.image import ImageInfo, analyze, find_duplicates
-from medup.image.hashing import hamming
+from medup.perceptual import hamming
 
 
 def info(name: str, dhash: int, sha: str | None = None, w=100, h=100, size=1000, mtime=0.0):
