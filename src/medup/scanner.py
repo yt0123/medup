@@ -1,4 +1,4 @@
-"""Find image files on disk."""
+"""Find media files on disk."""
 
 from __future__ import annotations
 
@@ -6,20 +6,18 @@ import os
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
-IMAGE_EXTENSIONS = frozenset(
-    {".jpg", ".jpeg", ".png", ".gif", ".bmp", ".tif", ".tiff", ".webp", ".heic", ".heif"}
-)
 
-
-def iter_images(
+def iter_files(
     roots: Iterable[Path],
+    extensions: frozenset[str],
     *,
     recursive: bool = False,
-    extensions: frozenset[str] = IMAGE_EXTENSIONS,
 ) -> Iterator[Path]:
-    """Yield each image file under ``roots`` once, as a resolved path.
+    """Yield each file under ``roots`` whose extension is in ``extensions``.
 
-    Symlinks are not followed, so a file is never counted twice through a link.
+    Extensions are lower-case and include the dot (".jpg"). Each file is
+    yielded once, as a resolved path. Symlinks are not followed, so a file
+    is never counted twice through a link.
     """
     seen: set[Path] = set()
     for root in roots:
