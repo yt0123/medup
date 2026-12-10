@@ -52,8 +52,16 @@ Options shared by both subcommands:
 
 Grouping is transitive: if A is close to B and B is close to C, all three end up in one group.
 
-Video extensions: `.mp4 .m4v .mov .avi .mkv .webm .wmv .flv .mpg .mpeg .3gp .mts .m2ts`.
-(`.ts` is left out because it clashes with TypeScript files.)
+## Supported files
+
+Files are picked by extension (case-insensitive); any other file is ignored.
+
+| Subcommand | Extensions |
+| --- | --- |
+| `image` | `.jpg .jpeg .png .gif .bmp .tif .tiff .webp .heic .heif` |
+| `video` | `.mp4 .m4v .mov .avi .mkv .webm .wmv .flv .mpg .mpeg .3gp .mts .m2ts` |
+
+`.ts` (MPEG transport stream) is left out of the video list because it clashes with TypeScript files.
 
 ## Development
 
