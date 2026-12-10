@@ -145,3 +145,17 @@ def test_heic_is_read_and_matches_its_jpeg_copy(tmp_path, make_img):
     heic, jpg = analyze(tmp_path / "photo.heic"), analyze(tmp_path / "photo.jpg")
     assert (heic.width, heic.height) == (400, 300)
     assert hamming(heic.dhash, jpg.dhash) <= 5
+
+
+def test_cli_progress_goes_to_stderr_and_can_be_disabled(tmp_path, make_img):
+    lib = _library(tmp_path, make_img)
+    (lib / "broken.jpg").write_bytes(b"not an image")
+
+    shown = run(lib, "--json")
+    json.loads(shown.stdout)  # progress never pollutes stdout
+    assert "Hashing 4 images" in shown.stderr
+    assert "skipping" in shown.stderr
+
+    quiet = run(lib, "--json", "--no-progress")
+    assert "Hashing" not in quiet.stderr
+    assert "skipping" in quiet.stderr  # warnings are still reported

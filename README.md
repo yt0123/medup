@@ -35,6 +35,7 @@ imgdup ~/Pictures --json > report.json  # machine-readable report
 | `-y, --yes` | Skip the confirmation prompt. |
 | `--no-recursive` | Don't descend into subdirectories. |
 | `-j, --jobs N` | Parallel workers for hashing. |
+| `--no-progress` | Hide the progress bar (it is shown on stderr, and hidden automatically when not a terminal). |
 
 Grouping is transitive: if A is close to B and B is close to C, all three end up in one group.
 
