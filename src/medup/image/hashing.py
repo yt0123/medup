@@ -9,10 +9,9 @@ from PIL import Image, ImageOps
 from pillow_heif import register_heif_opener
 
 from ..media import MediaFile, human_size, sha256_file
+from ..perceptual import HASH_SIZE, dhash_from_gray
 
 register_heif_opener()  # Lets Pillow open HEIC/HEIF (e.g. iPhone photos).
-
-HASH_SIZE = 8  # dHash of 8x8 = 64 bits.
 
 
 @dataclass(frozen=True)
@@ -34,23 +33,9 @@ class ImageInfo(MediaFile):
 
 
 def dhash(image: Image.Image, hash_size: int = HASH_SIZE) -> int:
-    """Difference hash: compares each pixel with its right neighbour.
-
-    Robust to resizing, re-encoding and small colour changes.
-    """
+    """Difference hash of a Pillow image (see ``medup.perceptual``)."""
     gray = image.convert("L").resize((hash_size + 1, hash_size), Image.Resampling.LANCZOS)
-    px = gray.tobytes()  # row-major, one byte per pixel
-    width = hash_size + 1
-    value = 0
-    for row in range(hash_size):
-        base = row * width
-        for col in range(hash_size):
-            value = (value << 1) | (px[base + col] > px[base + col + 1])
-    return value
-
-
-def hamming(a: int, b: int) -> int:
-    return (a ^ b).bit_count()
+    return dhash_from_gray(gray.tobytes(), hash_size)
 
 
 def analyze(path: Path) -> ImageInfo:

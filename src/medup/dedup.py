@@ -57,6 +57,8 @@ def group_duplicates(
 ) -> list[DuplicateGroup[M]]:
     """Group byte-identical files, plus any extra ``links`` between them.
 
+    Files whose ``sha256`` is None are only grouped through ``links``.
+
     ``links`` are pairs of indexes into ``files`` that should count as
     duplicates (e.g. visually similar images). Grouping is transitive: if
     A~B and B~C, all three land in one group.
@@ -66,6 +68,8 @@ def group_duplicates(
 
     by_sha: dict[str, int] = {}
     for i, f in enumerate(files):
+        if f.sha256 is None:
+            continue
         first = by_sha.setdefault(f.sha256, i)
         if first != i:
             uf.union(first, i)
