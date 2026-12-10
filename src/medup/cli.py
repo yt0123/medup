@@ -144,7 +144,7 @@ def apply_action(groups: Sequence[DuplicateGroup], move_dir: Path | None) -> int
               show_default=True, help="Number of files to analyse in parallel.")
 @click.option("--progress/--no-progress", default=True, show_default=True,
               help="Show progress on stderr (hidden automatically when not a terminal).")
-@click.version_option(__version__, prog_name="imgdup")
+@click.version_option(__version__, prog_name="medup")
 @click.pass_context
 def main(
     ctx: click.Context,

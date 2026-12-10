@@ -5,10 +5,10 @@ from pathlib import Path
 from click.testing import CliRunner
 from PIL import Image
 
-from imgdup.cli import main
-from imgdup.dedup import find_duplicates
-from imgdup.hashing import ImageInfo, analyze, hamming
-from imgdup.scanner import iter_images
+from medup.cli import main
+from medup.dedup import find_duplicates
+from medup.hashing import ImageInfo, analyze, hamming
+from medup.scanner import iter_images
 
 
 def info(name: str, dhash: int, sha: str | None = None, w=100, h=100, size=1000, mtime=0.0):
@@ -174,7 +174,7 @@ def test_cli_progress_goes_to_stderr_and_can_be_disabled(tmp_path, make_img):
 def test_progress_bar_reaches_total(tmp_path, make_img, monkeypatch):
     import io
 
-    from imgdup.cli import collect
+    from medup.cli import collect
 
     class FakeTTY(io.StringIO):
         def isatty(self):

@@ -1,4 +1,4 @@
-# imgdup
+# medup
 
 Find and remove duplicate images from the command line.
 
@@ -20,11 +20,11 @@ HEIC/HEIF (iPhone photos) is supported out of the box via `pillow-heif`.
 ## Usage
 
 ```sh
-imgdup ~/Pictures                       # report byte-identical duplicates
-imgdup ~/Pictures -t 5                  # also catch resized / re-compressed copies
-imgdup ~/Pictures -t 5 --move ~/dups    # move duplicates aside (asks first)
-imgdup ~/Pictures --delete --yes        # delete duplicates without asking
-imgdup ~/Pictures --json > report.json  # machine-readable report
+medup ~/Pictures                       # report byte-identical duplicates
+medup ~/Pictures -t 5                  # also catch resized / re-compressed copies
+medup ~/Pictures -t 5 --move ~/dups    # move duplicates aside (asks first)
+medup ~/Pictures --delete --yes        # delete duplicates without asking
+medup ~/Pictures --json > report.json  # machine-readable report
 ```
 
 | Option | Meaning |
