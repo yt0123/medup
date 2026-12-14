@@ -22,6 +22,8 @@ python3 -m venv .venv
 .venv/bin/pip install -e '.[dev]'      # or: pipx install .
 ```
 
+With [direnv](https://direnv.net), run `direnv allow` once. After that, `.venv` is activated whenever you `cd` into the repo, so `pip`, `pytest` and `medup` work without the `.venv/bin/` prefix.
+
 HEIC/HEIF (iPhone photos) is supported out of the box via `pillow-heif`.
 
 `ffmpeg` (with `ffprobe`) is optional. It is only needed for `medup video --threshold`:
@@ -103,5 +105,5 @@ Files are picked by extension (case-insensitive); any other file is ignored.
 ## Development
 
 ```sh
-.venv/bin/pytest
+.venv/bin/pytest    # or just `pytest` with direnv
 ```
